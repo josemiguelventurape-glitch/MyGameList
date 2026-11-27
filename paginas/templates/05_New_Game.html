@@ -1,0 +1,181 @@
+{% extends "00_Base.html" %}
+
+{% block title %}New Game — Listas de Jogos Zerados{% endblock %}
+
+{% block content %}
+  <h2>New Game</h2>
+
+  <div class="edit-layout">
+    <div class="preview-box">
+      <img id="capa-preview" src="" alt="Prévia da capa" style="display: none;">
+      <div id="capa-placeholder" class="capa-placeholder">Prévia da capa</div>
+    </div>
+
+    <form method="post" class="edit-form">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="erro-form">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      {% for field in form %}
+        <div class="campo-linha">
+          <label for="{{ field.id_for_label }}">{{ field.label }}:</label>
+          <div class="campo-controle">
+            {{ field }}
+            {% if field.errors %}
+              <div class="erro-form">{{ field.errors }}</div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+
+      <div class="acoes-form">
+        <button type="submit">Salvar</button>
+        <a href="{% url 'Games' %}" class="link-cancelar">Cancelar</a>
+      </div>
+    </form>
+  </div>
+
+  <style>
+    .edit-layout {
+      display: flex;
+      align-items: flex-start;
+      gap: 28px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .preview-box {
+      width: 170px;
+      min-height: 44px;
+      border: 1px solid #ff2a85;
+      border-radius: 4px;
+      padding: 6px;
+      background: rgba(20, 12, 32, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .preview-box img {
+      max-width: 100%;
+      max-height: 240px;
+      display: block;
+      border-radius: 3px;
+    }
+    .capa-placeholder {
+      color: #e6e1f2;
+      font-size: 0.95rem;
+    }
+    .edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+      max-width: 460px;
+    }
+    .campo-linha {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .campo-linha > label {
+      font-weight: 600;
+    }
+    .campo-controle input[type="text"],
+    .campo-controle input[type="number"],
+    .campo-controle input[type="url"],
+    .campo-controle input[type="date"],
+    .campo-controle select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 12px;
+      background-color: #e6e1f2;
+      color: #14111f;
+      border: 1px solid #8c7aa8;
+      border-radius: 3px;
+      font-size: 0.95rem;
+    }
+    .campo-controle ul {
+      list-style: none;
+      padding: 0;
+      margin: 4px 0 0 0;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .campo-controle li label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .campo-controle input[type="radio"],
+    .campo-controle input[type="checkbox"] {
+      accent-color: #ff2a85;
+      cursor: pointer;
+    }
+    .campo-controle input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+    }
+    .acoes-form {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 6px;
+    }
+    .acoes-form button[type="submit"] {
+      padding: 6px 14px;
+      background-color: #e6e1f2;
+      color: #14111f;
+      border: 1px solid #8c7aa8;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .link-cancelar {
+      color: #ff2a85;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .link-cancelar:hover {
+      text-decoration: underline;
+    }
+    .erro-form {
+      color: #ff6b8b;
+      font-size: 0.88rem;
+      margin-top: 4px;
+    }
+  </style>
+
+  <script>
+    (function () {
+      const inputCapa = document.getElementById("id_capa");
+      const imgPreview = document.getElementById("capa-preview");
+      const placeholder = document.getElementById("capa-placeholder");
+      if (!inputCapa || !imgPreview || !placeholder) return;
+
+      function atualizarCapa() {
+        const url = inputCapa.value.trim();
+        if (!url) {
+          imgPreview.style.display = "none";
+          imgPreview.removeAttribute("src");
+          placeholder.style.display = "block";
+          return;
+        }
+        imgPreview.src = url;
+        imgPreview.style.display = "block";
+        placeholder.style.display = "none";
+      }
+
+      imgPreview.addEventListener("error", function () {
+        imgPreview.style.display = "none";
+        placeholder.style.display = "block";
+      });
+
+      inputCapa.addEventListener("input", atualizarCapa);
+      inputCapa.addEventListener("change", atualizarCapa);
+      atualizarCapa();
+    })();
+  </script>
+{% endblock %}

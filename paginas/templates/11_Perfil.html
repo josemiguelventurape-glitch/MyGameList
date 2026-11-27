@@ -1,0 +1,220 @@
+{% extends "00_Base.html" %}
+
+{% block title %}Perfil — {{ user.username }}{% endblock %}
+
+{% block content %}
+    <h1>Perfil de {{ user.username }}</h1>
+
+    <section class="stats-bloco">
+        <h3>Resumo da Conta</h3>
+        <div class="painel-stats stats-grid">
+            <div class="stat-linha">
+                <span class="stat-nome">Usuário</span>
+                <span class="stat-valor">{{ user.username }}</span>
+            </div>
+            <div class="stat-linha">
+                <span class="stat-nome">Consoles cadastrados</span>
+                <span class="stat-valor">{{ total_consoles|stringformat:"02d" }}</span>
+            </div>
+            <div class="stat-linha">
+                <span class="stat-nome">Jogos cadastrados</span>
+                <span class="stat-valor">{{ total_jogos|stringformat:"02d" }}</span>
+            </div>
+            <div class="stat-linha">
+                <span class="stat-nome">Jogos zerados</span>
+                <span class="stat-valor">{{ total_zerados|stringformat:"02d" }}</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats-bloco">
+        <h3>Ordem dos Consoles nas Estatísticas</h3>
+
+        {% if consoles %}
+            <div class="barra-ordem-consoles">
+                <button type="button" id="btn-salvar-ordem-consoles" class="btn-acao-ordem">
+                    Salvar ordem
+                </button>
+                <a href="{% url 'New_Console' %}" class="link-novo-console">+ Novo Console</a>
+                <span id="status-ordem-consoles" class="status-ordem">
+                    Arraste os consoles para definir a ordem de exibição
+                </span>
+            </div>
+
+            <div class="painel-stats stats-grid" id="lista-consoles">
+                {% for c in consoles %}
+                    <div class="stat-linha console-arrastavel"
+                         data-console="{{ c.nome }}"
+                         draggable="true">
+                        <span class="alca-arrastar" title="Arraste para mover">⠿</span>
+                        <span class="stat-nome">{{ c.nome }}</span>
+                        <span class="stat-valor">#{{ forloop.counter }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="painel-stats">
+                <p class="vazio">Você ainda não cadastrou nenhum console.</p>
+                <p><a href="{% url 'New_Console' %}">Cadastrar primeiro console</a></p>
+            </div>
+        {% endif %}
+    </section>
+
+    <style>
+        .barra-ordem-consoles {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .btn-acao-ordem {
+            padding: 6px 14px;
+            background-color: #e6e1f2;
+            color: #14111f;
+            border: 1px solid #8c7aa8;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .link-novo-console {
+            color: #ff2a85;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .link-novo-console:hover {
+            text-decoration: underline;
+        }
+        .console-arrastavel {
+            cursor: grab;
+            user-select: none;
+        }
+        .console-arrastavel:active {
+            cursor: grabbing;
+        }
+        .console-arrastavel.arrastando {
+            opacity: 0.45;
+            outline: 1px dashed currentColor;
+        }
+        .console-arrastavel.alvo-drop {
+            outline: 2px solid #ff2a85;
+        }
+        .alca-arrastar {
+            opacity: 0.75;
+            margin-right: 6px;
+            font-size: 1rem;
+        }
+        .status-ordem {
+            font-size: 0.9rem;
+            opacity: 0.85;
+        }
+    </style>
+
+    <script>
+    (function () {
+        const lista = document.getElementById("lista-consoles");
+        const btnSalvar = document.getElementById("btn-salvar-ordem-consoles");
+        const statusEl = document.getElementById("status-ordem-consoles");
+        if (!lista) return;
+
+        let itemArrastado = null;
+
+        function getCsrfToken() {
+            const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+            return match ? decodeURIComponent(match[1]) : "";
+        }
+
+        function limparDestaques() {
+            lista.querySelectorAll(".alvo-drop").forEach((el) => el.classList.remove("alvo-drop"));
+        }
+
+        function atualizarNumeros() {
+            lista.querySelectorAll(".console-arrastavel").forEach((el, idx) => {
+                const pos = el.querySelector(".stat-valor");
+                if (pos) pos.textContent = "#" + (idx + 1);
+            });
+        }
+
+        lista.addEventListener("dragstart", function (e) {
+            const linha = e.target.closest(".console-arrastavel[data-console]");
+            if (!linha) return;
+
+            itemArrastado = linha;
+            linha.classList.add("arrastando");
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", linha.dataset.console);
+        });
+
+        lista.addEventListener("dragover", function (e) {
+            if (!itemArrastado) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+
+            const alvo = e.target.closest(".console-arrastavel[data-console]");
+            if (!alvo || alvo === itemArrastado) return;
+
+            limparDestaques();
+            alvo.classList.add("alvo-drop");
+
+            const rect = alvo.getBoundingClientRect();
+            const antesDoMeio = (e.clientY - rect.top) < (rect.height / 2) ||
+                                 (e.clientX - rect.left) < (rect.width / 2);
+
+            if (antesDoMeio) {
+                lista.insertBefore(itemArrastado, alvo);
+            } else {
+                lista.insertBefore(itemArrastado, alvo.nextSibling);
+            }
+
+            atualizarNumeros();
+            if (statusEl) statusEl.textContent = "Alterações não salvas — clique em Salvar ordem";
+        });
+
+        lista.addEventListener("drop", function (e) {
+            if (!itemArrastado) return;
+            e.preventDefault();
+            limparDestaques();
+        });
+
+        lista.addEventListener("dragend", function () {
+            if (itemArrastado) {
+                itemArrastado.classList.remove("arrastando");
+                itemArrastado = null;
+            }
+            limparDestaques();
+        });
+
+        if (btnSalvar) {
+            btnSalvar.addEventListener("click", async function () {
+                const ordem = [...lista.querySelectorAll(".console-arrastavel[data-console]")].map(
+                    (el) => el.dataset.console
+                );
+
+                if (statusEl) statusEl.textContent = "Salvando...";
+                btnSalvar.disabled = true;
+
+                try {
+                    const resp = await fetch("{% url 'Salvar_Ordem_Consoles' %}", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": getCsrfToken(),
+                        },
+                        body: JSON.stringify({ ordem }),
+                    });
+
+                    if (statusEl) {
+                        statusEl.textContent = resp.ok
+                            ? "Ordem salva! Ela já vale na página inicial e nos filtros."
+                            : "Erro ao salvar a ordem.";
+                    }
+                } catch (err) {
+                    if (statusEl) statusEl.textContent = "Erro de conexão ao salvar.";
+                } finally {
+                    btnSalvar.disabled = false;
+                }
+            });
+        }
+    })();
+    </script>
+{% endblock %}
