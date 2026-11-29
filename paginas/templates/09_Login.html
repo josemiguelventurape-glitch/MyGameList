@@ -1,0 +1,20 @@
+{% extends "00_Base.html" %}
+
+{% block title %}Entrar — Listas de Jogos Zerados{% endblock %}
+
+{% block content %}
+  <h2>Entrar</h2>
+
+  <div class="campos">
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit">Entrar</button>
+    </form>
+
+    <p class="auth-links">
+      Ainda não tem conta? <a href="{% url 'Register' %}">Criar conta</a>
+    </p>
+  </div>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "00_Base.html" %}
+
+{% block content %}
+<style>
+  /* Neutros translúcidos: funcionam em fundo claro ou escuro da sua base */
+  .console-manager { --line: rgba(127,127,127,.25); --hover: rgba(127,127,127,.12); --danger: #d93a3a; max-width: 560px; }
+  .console-manager__head { display: flex; align-items: center; justify-content: space-between; margin: 2rem 0 .5rem; }
+  .console-manager__head h3 { margin: 0; }
+  .btn-edit { font: inherit; padding: .4rem 1rem; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+  .btn-edit:hover { background: var(--hover); }
+  .btn-edit[aria-pressed="true"] { background: var(--hover); border-color: currentColor; font-weight: 600; }
+
+  #console-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .console-item { display: flex; align-items: center; gap: .75rem; padding: .7rem .5rem; border-bottom: 1px solid var(--line); background: transparent; }
+  .console-item__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Controles só aparecem no modo de edição */
+  .console-item__tools { display: none; align-items: center; gap: .25rem; }
+  .is-editing .console-item__tools { display: inline-flex; }
+  .is-editing .console-item { cursor: grab; }
+  .console-item:hover { background: var(--hover); }
+  .console-item.is-dragging { opacity: .4; }
+
+  .icon-btn { font: inherit; line-height: 1; width: 2rem; height: 2rem; display: inline-grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+  .icon-btn:hover, .icon-btn:focus-visible { background: var(--hover); }
+  .icon-btn--danger:hover, .icon-btn--danger:focus-visible { color: var(--danger); }
+  .drag-handle { cursor: grab; opacity: .6; user-select: none; }
+  .console-item form { margin: 0; }
+
+  .console-manager__status { min-height: 1.25rem; margin: .5rem 0 0; font-size: .85rem; opacity: .7; }
+  .console-manager__empty { padding: 1rem .5rem; opacity: .7; }
+  .form-errors .errorlist { color: var(--danger); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .console-item { transition: background .15s; }
+  }
+</style>
+
+<h2>New Console</h2>
+<form method="post" class="form-errors">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Create</button>
+</form>
+
+<section class="console-manager" id="console-manager">
+  <div class="console-manager__head">
+    <h3>Consoles cadastrados</h3>
+    {% if consoles %}
+      <button type="button" class="btn-edit" id="edit-toggle" aria-pressed="false"><span>Editar</span></button>
+    {% endif %}
+  </div>
+
+  {% if consoles %}
+    <ul id="console-list">
+      {% for console in consoles %}
+        <li class="console-item" data-id="{{ console.pk }}">
+          <span class="console-item__tools drag-handle" aria-hidden="true" title="Arraste para reordenar">⠿</span>
+          <span class="console-item__name">{{ console.nome }}</span>
+          <span class="console-item__tools">
+            <button type="button" class="icon-btn" data-move="up" aria-label="Subir {{ console.nome }}">↑</button>
+            <button type="button" class="icon-btn" data-move="down" aria-label="Descer {{ console.nome }}">↓</button>
+            <form method="post" action="{% url 'Delete_Console' console.pk %}"
+                  data-confirm="Excluir o console &quot;{{ console.nome }}&quot;?{% if console.jogos %} {{ console.jogos }} jogo{{ console.jogos|pluralize }} ficar{{ console.jogos|pluralize:"á,ão" }} sem console.{% endif %}">
+              {% csrf_token %}
+              <button type="submit" class="icon-btn icon-btn--danger" aria-label="Excluir {{ console.nome }}">🗑</button>
+            </form>
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="console-manager__status" id="console-status" role="status" aria-live="polite"></p>
+  {% else %}
+    <p class="console-manager__empty">Nenhum console cadastrado ainda. Use o formulário acima para criar o primeiro.</p>
+  {% endif %}
+</section>
+
+<script>
+(function () {
+  var manager = document.getElementById('console-manager');
+  var list = document.getElementById('console-list');
+  var toggle = document.getElementById('edit-toggle');
+  var statusEl = document.getElementById('console-status');
+  if (!list || !toggle) return;
+
+  var reorderUrl = "{% url 'Reorder_Consoles' %}";
+  var csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+  function setEditing(on) {
+    manager.classList.toggle('is-editing', on);
+    toggle.setAttribute('aria-pressed', on);
+    toggle.firstElementChild.textContent = on ? 'Concluir' : 'Editar';
+    list.querySelectorAll('.console-item').forEach(function (li) {
+      li.draggable = on;
+    });
+  }
+  toggle.addEventListener('click', function () {
+    setEditing(toggle.getAttribute('aria-pressed') !== 'true');
+  });
+
+  function say(msg) { statusEl.textContent = msg; }
+
+  function saveOrder() {
+    var ids = Array.prototype.map.call(list.children, function (li) { return Number(li.dataset.id); });
+    say('Salvando…');
+    fetch(reorderUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({ order: ids })
+    })
+    .then(function (r) { if (!r.ok) throw new Error(); say('Ordem salva.'); })
+    .catch(function () { say('Não foi possível salvar a ordem. Tente novamente.'); });
+  }
+
+  /* Arrastar e soltar (desktop) */
+  var dragging = null;
+  list.addEventListener('dragstart', function (e) {
+    dragging = e.target.closest('.console-item');
+    if (!dragging) return;
+    dragging.classList.add('is-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  list.addEventListener('dragover', function (e) {
+    if (!dragging) return;
+    e.preventDefault();
+    var after = null, closest = Number.NEGATIVE_INFINITY;
+    list.querySelectorAll('.console-item:not(.is-dragging)').forEach(function (el) {
+      var box = el.getBoundingClientRect();
+      var offset = e.clientY - (box.top + box.height / 2);
+      if (offset < 0 && offset > closest) { closest = offset; after = el; }
+    });
+    if (after) list.insertBefore(dragging, after); else list.appendChild(dragging);
+  });
+  list.addEventListener('dragend', function () {
+    if (!dragging) return;
+    dragging.classList.remove('is-dragging');
+    dragging = null;
+    saveOrder();
+  });
+
+  /* Botões subir/descer (celular, teclado) */
+  list.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-move]');
+    if (!btn) return;
+    var li = btn.closest('.console-item');
+    if (btn.dataset.move === 'up' && li.previousElementSibling) {
+      list.insertBefore(li, li.previousElementSibling);
+    } else if (btn.dataset.move === 'down' && li.nextElementSibling) {
+      list.insertBefore(li.nextElementSibling, li);
+    } else { return; }
+    btn.focus();
+    saveOrder();
+  });
+
+  /* Confirmação antes de excluir */
+  list.addEventListener('submit', function (e) {
+    var msg = e.target.dataset.confirm;
+    if (msg && !window.confirm(msg)) e.preventDefault();
+  });
+})();
+</script>
+{% endblock %}

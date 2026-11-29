@@ -1,0 +1,19 @@
+{% extends "00_Base.html" %}
+
+{% block title %}Criar conta — Listas de Jogos Zerados{% endblock %}
+
+{% block content %}
+  <h2>Criar conta</h2>
+
+  <div class="campos">
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Criar conta</button>
+    </form>
+
+    <p class="auth-links">
+      Já tem conta? <a href="{% url 'Login' %}">Entrar</a>
+    </p>
+  </div>
+{% endblock %}

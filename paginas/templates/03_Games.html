@@ -1,0 +1,112 @@
+{% extends "00_Base.html" %}
+{% load static %}
+
+{% block title %}Games — Listas de Jogos Zerados{% endblock %}
+
+{% block content %}
+  <h2>Games</h2>
+
+  <p>
+    <a href="{% url 'New_Console' %}">New Console</a><br>
+    <a href="{% url 'New_Game' %}">New Game</a>
+  </p>
+
+  <div class="resumo-stats">
+    <span>{{ total }} Total</span> |
+    <span>{{ total_zerados }} Zerados</span> |
+    <span>{{ total_dropados }} Dropados</span> |
+    <span>{{ total_em_andamento }} Em andamento</span> |
+    <span>{{ total_lista_desejo }} Lista de desejo</span>
+  </div>
+
+  <form method="get" class="filtro-plataforma">
+    <label for="filtro-console">Console:</label>
+    <select name="console" id="filtro-console" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      {% for c in consoles %}
+        <option value="{{ c.id }}" {% if console_selecionado == c.id|stringformat:"s" %}selected{% endif %}>
+          {{ c }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <label for="filtro-status">Status:</label>
+    <select name="status" id="filtro-status" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      {% for valor, rotulo in status_choices %}
+        <option value="{{ valor }}" {% if status_selecionado == valor %}selected{% endif %}>
+          {{ rotulo }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <label for="filtro-busca">Buscar:</label>
+    <input type="search" name="q" id="filtro-busca"
+           value="{{ busca }}" placeholder="Nome do jogo...">
+    <button type="submit" class="btn-buscar">Buscar</button>
+
+    {% if busca or console_selecionado or status_selecionado %}
+      <a href="{% url 'Games' %}" class="limpar-filtros">Limpar</a>
+    {% endif %}
+  </form>
+
+  <ul class="lista-jogos">
+    {% for game in games %}
+      <li class="card">
+        <div class="jogo">
+          {% if game.capa %}
+            <img src="{{ game.capa }}" alt="{{ game.titulo }}">
+          {% else %}
+            <div class="sem-capa">Sem capa</div>
+          {% endif %}
+
+          <div class="info">
+            <div class="info-topo">
+              <h3><a href="{% url 'Detail_Game' game.id %}">{{ game.titulo }}</a></h3>
+
+              {% if game.status == "zerado" %}
+                <span class="badge-status zerado" title="Jogo zerado">✔ Zerado</span>
+              {% elif game.status == "dropado" %}
+                <span class="badge-status dropado" title="Jogo dropado">✖ Dropado</span>
+              {% elif game.status == "em_andamento" %}
+                <span class="badge-status em_andamento" title="Jogo em andamento">▶ Em andamento</span>
+              {% elif game.status == "lista_desejo" %}
+                <span class="badge-status lista_desejo" title="Na lista de desejo">★ Lista de desejo</span>
+              {% endif %}
+            </div>
+
+            <p>
+              · Ano: {{ game.ano }} | Studio: {{ game.estudio }}<br>
+              · Gênero: {{ game.genero }} | Console: {{ game.console }}
+            </p>
+
+            <div class="info-rodape">
+              <div class="selos">
+                {# Bandeira local (static/flags/). Em "Outra", mostra o nome digitado ao passar o mouse #}
+                {% if game.bandeira %}
+                  <img class="selo-bandeira" src="{% static game.bandeira %}"
+                       alt="{{ game.get_regiao_display }}"
+                       title="{% if game.regiao == 'outra' %}{% if game.regiao_outra %}Região {{ game.regiao_outra }}{% else %}Outra região{% endif %}{% else %}Região {{ game.get_regiao_display|lower }}{% endif %}">
+                {% endif %}
+                {% if game.cem_porcento %}
+                  <span class="selo" title="Zerado 100%">💯</span>
+                {% endif %}
+                {% if game.platinado %}
+                  <span class="selo" title="Platinado">🏆</span>
+                {% endif %}
+              </div>
+
+              {% if game.ordem_status %}
+                <span class="ordem-cadastro {{ game.status }}" title="Ordem de cadastro no grupo">
+                  {{ game.ordem_status|stringformat:"04d" }}
+                </span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </li>
+    {% empty %}
+      <li class="card">Nenhum jogo encontrado.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

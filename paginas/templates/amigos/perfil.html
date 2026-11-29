@@ -1,0 +1,45 @@
+{% extends "amigos/base.html" %}
+{% block amigos_title %}Perfil de {{ alvo.username }}{% endblock %}
+{% block amigos_content %}
+<div class="card">
+  <div class="perfil-topo">
+    {% if perfil.foto_em %}
+      <img class="avatar" src="{% url 'amigos:foto' username=alvo.username %}?v={{ perfil.foto_em|date:'U' }}" alt="Foto de {{ alvo.username }}">
+    {% else %}
+      <div class="avatar avatar-vazio">{{ alvo.username|first|upper }}</div>
+    {% endif %}
+
+    <div class="perfil-info">
+      <h1>{{ alvo.username }}</h1>
+      <p class="muted">{{ total_amigos }} amigo{{ total_amigos|pluralize }} · membro desde {{ alvo.date_joined|date:"d/m/Y" }}</p>
+      <p>{{ perfil.bio|default:"Sem descrição." }}</p>
+
+      {% if relacao == "eu" %}
+        <p>Seu ID: <strong class="meu-id">{{ perfil.codigo }}</strong>
+           <span class="muted">— só você vê isto</span></p>
+        <a class="btn" href="{% url 'amigos:editar_perfil' %}">Editar perfil</a>
+      {% elif relacao == "amigos" %}
+        <a class="btn" href="{% url 'amigos:lista_do_amigo' username=alvo.username %}">Ver lista de jogos</a>
+        <form class="inline" method="post" action="{% url 'amigos:remover' username=alvo.username %}">
+          {% csrf_token %}<button class="btn-perigo">Desfazer amizade</button>
+        </form>
+      {% elif relacao == "enviada" %}
+        <span class="muted">Solicitação enviada.</span>
+        <form class="inline" method="post" action="{% url 'amigos:remover' username=alvo.username %}">
+          {% csrf_token %}<button class="btn-sec">Cancelar</button>
+        </form>
+      {% elif relacao == "recebida" %}
+        <form class="inline" method="post" action="{% url 'amigos:responder' pk=pendente.pk %}">
+          {% csrf_token %}
+          <button name="acao" value="aceitar">Aceitar solicitação</button>
+          <button name="acao" value="recusar" class="btn-sec">Recusar</button>
+        </form>
+      {% else %}
+        <form class="inline" method="post" action="{% url 'amigos:solicitar' username=alvo.username %}">
+          {% csrf_token %}<button>Adicionar amigo</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

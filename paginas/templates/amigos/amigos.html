@@ -1,0 +1,66 @@
+{% extends "amigos/base.html" %}
+{% block amigos_title %}Amigos{% endblock %}
+{% block amigos_content %}
+<h1>Amigos</h1>
+
+<div class="card">
+  <p>Seu ID: <strong class="meu-id">{{ meu_perfil.codigo }}</strong>
+     <span class="muted">— passe para quem quiser te adicionar</span></p>
+  <form method="post" action="{% url 'amigos:adicionar_por_codigo' %}">
+    {% csrf_token %}
+    <input type="text" name="codigo" placeholder="ID do amigo (ex.: K7P2QX)" maxlength="8" required>
+    <button>Adicionar por ID</button>
+  </form>
+</div>
+
+<div class="card">
+  <form method="get">
+    <input type="text" name="q" value="{{ q }}" placeholder="Buscar por usuário ou ID…">
+    <button>Buscar</button>
+  </form>
+  {% if q %}
+    {% for u in resultados %}
+      <p><a href="{% url 'amigos:perfil' username=u.username %}">{{ u.username }}</a></p>
+    {% empty %}<p class="muted">Nenhum usuário encontrado.</p>{% endfor %}
+  {% endif %}
+</div>
+
+{% if recebidas %}
+<h2>Solicitações recebidas</h2>
+{% for s in recebidas %}
+<div class="card">
+  <a href="{% url 'amigos:perfil' username=s.de_usuario.username %}">{{ s.de_usuario.username }}</a>
+  <form class="inline" method="post" action="{% url 'amigos:responder' pk=s.pk %}">
+    {% csrf_token %}
+    <button name="acao" value="aceitar">Aceitar</button>
+    <button name="acao" value="recusar" class="btn-sec">Recusar</button>
+  </form>
+</div>
+{% endfor %}
+{% endif %}
+
+<h2>Meus amigos ({{ amigos|length }})</h2>
+{% for a in amigos %}
+<div class="card">
+  {% if a.perfil.foto_em %}
+    <img class="avatar avatar-sm" src="{% url 'amigos:foto' username=a.username %}?v={{ a.perfil.foto_em|date:'U' }}" alt="">
+  {% else %}
+    <span class="avatar avatar-sm avatar-vazio">{{ a.username|first|upper }}</span>
+  {% endif %}
+  <a href="{% url 'amigos:perfil' username=a.username %}">{{ a.username }}</a> ·
+  <a href="{% url 'amigos:lista_do_amigo' username=a.username %}">Ver lista de jogos</a>
+</div>
+{% empty %}<p class="muted">Você ainda não tem amigos. Use a busca acima.</p>{% endfor %}
+
+{% if enviadas %}
+<h2>Solicitações enviadas</h2>
+{% for s in enviadas %}
+<div class="card">
+  {{ s.para_usuario.username }} <span class="muted">(aguardando)</span>
+  <form class="inline" method="post" action="{% url 'amigos:remover' username=s.para_usuario.username %}">
+    {% csrf_token %}<button class="btn-sec">Cancelar</button>
+  </form>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

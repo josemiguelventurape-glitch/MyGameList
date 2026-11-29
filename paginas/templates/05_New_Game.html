@@ -1,0 +1,74 @@
+{% extends "00_Base.html" %}
+
+{% block content %}
+  <h2 class="centro">New Game</h2>
+
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="form-layout">
+      <div class="preview">
+        {# Começa vazio; se o form voltar com erro, mostra a capa que já foi digitada #}
+        <img id="preview-capa" src="{{ form.capa.value|default:'' }}" alt="Prévia da capa"
+             referrerpolicy="no-referrer" {% if not form.capa.value %}hidden{% endif %}>
+        <p id="preview-aviso" hidden>Não foi possível carregar essa imagem. Use um link direto para o arquivo.</p>
+      </div>
+
+      <div class="campos">
+        {{ form.as_p }}
+        <button type="submit">Create</button>
+      </div>
+    </div>
+  </form>
+
+  <p class="centro"><a href="{% url 'Games' %}">Cancelar</a></p>
+
+  <script>
+    const campo = document.getElementById("id_capa");
+    const img = document.getElementById("preview-capa");
+    const aviso = document.getElementById("preview-aviso");
+
+    function atualizar() {
+      const url = campo.value.trim();
+      aviso.hidden = true;
+      if (url) {
+        img.src = url;
+        img.hidden = false;
+      } else {
+        img.removeAttribute("src");
+        img.hidden = true;
+      }
+    }
+
+    img.addEventListener("error", function () {
+      if (campo.value.trim()) {
+        img.hidden = true;
+        aviso.hidden = false;
+      }
+    });
+
+    campo.addEventListener("input", atualizar);
+  </script>
+  {# Mostra o campo "Qual região?" só quando 🌍 (Outra) está marcado #}
+  <script>
+    (function () {
+      const outra = document.getElementById("id_regiao_outra");
+      if (!outra) return;
+      const bloco = outra.closest("p") || outra.parentElement;
+      const radios = document.querySelectorAll('input[name="regiao"]');
+
+      function atualizar(focar) {
+        const marcado = document.querySelector('input[name="regiao"]:checked');
+        const mostrar = !!marcado && marcado.value === "outra";
+        bloco.style.display = mostrar ? "" : "none";
+        outra.required = mostrar;
+        if (mostrar && focar) outra.focus();
+      }
+
+      radios.forEach(function (r) {
+        r.addEventListener("change", function () { atualizar(true); });
+      });
+      atualizar(false);
+    })();
+  </script>
+{% endblock %}

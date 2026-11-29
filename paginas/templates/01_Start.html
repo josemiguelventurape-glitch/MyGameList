@@ -1,0 +1,88 @@
+{% extends "00_Base.html" %}
+
+{% block title %}Início — Listas de Jogos Zerados{% endblock %}
+
+{% block content %}
+    <h1>Bem-vindo à Wiki de Games</h1>
+
+    {% if not user.is_authenticated %}
+        <p class="stats-intro">
+            Entre na sua conta para ver a sua lista e as suas estatísticas.
+        </p>
+        <p>
+            <a href="{% url 'Login' %}">Entrar</a> |
+            <a href="{% url 'Register' %}">Criar conta</a>
+        </p>
+    {% else %}
+
+    <h2>Estatísticas</h2>
+    <p class="stats-intro">{{ total_zerados }} jogos zerados de {{ total_jogos }} cadastrados</p>
+
+    <section class="stats-bloco">
+        <h3>Jogos Zerados Por Ano</h3>
+        <div class="painel-stats stats-grid">
+            {% for item in por_ano %}
+                <div class="stat-linha">
+                    <span class="stat-nome">{{ item.ano_zerado }}</span>
+                    <span class="stat-valor">{{ item.total|stringformat:"02d" }} Jogos</span>
+                </div>
+            {% endfor %}
+            {% if sem_data %}
+                <div class="stat-linha">
+                    <span class="stat-nome" title="Zerados sem data informada">20XX</span>
+                    <span class="stat-valor">{{ sem_data|stringformat:"02d" }} Jogos</span>
+                </div>
+            {% endif %}
+            {% if not por_ano and not sem_data %}
+                <p class="vazio">Nenhum jogo zerado ainda.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="stats-bloco">
+        <h3>Jogos Zerados Por Consoles</h3>
+        <div class="painel-stats stats-grid">
+            {% for c in por_console %}
+                <div class="stat-linha {% if c.total == 0 %}stat-zero{% endif %}">
+                    <span class="stat-nome">{{ c.nome }}</span>
+                    <span class="stat-valor">{{ c.total|stringformat:"03d" }} Jogos</span>
+                </div>
+            {% endfor %}
+            {% if sem_console %}
+                <div class="stat-linha">
+                    <span class="stat-nome">Sem console</span>
+                    <span class="stat-valor">{{ sem_console|stringformat:"03d" }} Jogos</span>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="stats-bloco">
+        <h3>Jogos — 100% 💯 e Platinados 🏆</h3>
+        <div class="painel-stats stats-grid">
+            <div class="stat-linha">
+                <span class="stat-nome">100% do jogo</span>
+                <span class="stat-valor">{{ total_100|stringformat:"02d" }} Jogos</span>
+            </div>
+            <div class="stat-linha">
+                <span class="stat-nome">Platinados</span>
+                <span class="stat-valor">{{ total_platinados|stringformat:"02d" }} Jogos</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats-bloco">
+        <h3>Recordes</h3>
+        <div class="painel-stats stats-grid">
+            <div class="stat-linha">
+                <span class="stat-nome">
+                    Jogos zerados em 1 dia{% if recorde %} ({{ recorde.data_zerado|date:"d/m/Y" }}){% endif %}
+                </span>
+                <span class="stat-valor">
+                    {% if recorde %}{{ recorde.total|stringformat:"02d" }}{% else %}00{% endif %} Jogos
+                </span>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+{% endblock %}

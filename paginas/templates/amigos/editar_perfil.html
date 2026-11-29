@@ -1,0 +1,38 @@
+{% extends "amigos/base.html" %}
+{% block amigos_title %}Editar perfil{% endblock %}
+{% block amigos_content %}
+<h1>Editar perfil</h1>
+<form method="post" enctype="multipart/form-data" class="card">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+
+  <div class="perfil-topo">
+    {% if perfil.foto_em %}
+      <img class="avatar" src="{% url 'amigos:foto' username=request.user.username %}?v={{ perfil.foto_em|date:'U' }}" alt="Sua foto">
+    {% else %}
+      <div class="avatar avatar-vazio">{{ request.user.username|first|upper }}</div>
+    {% endif %}
+
+    <div class="perfil-info">
+      <p>
+        <label for="{{ form.nova_foto.id_for_label }}">Foto de perfil</label><br>
+        {{ form.nova_foto }}
+        <span class="muted"><br>JPG, PNG, GIF ou WEBP, até 5 MB. Vira um quadrado automaticamente.</span>
+        {{ form.nova_foto.errors }}
+      </p>
+      {% if perfil.foto_em %}
+        <p>{{ form.remover_foto }} <label for="{{ form.remover_foto.id_for_label }}">Remover foto atual</label></p>
+      {% endif %}
+    </div>
+  </div>
+
+  <p>
+    <label for="{{ form.bio.id_for_label }}">Sobre mim</label><br>
+    {{ form.bio }}
+    {{ form.bio.errors }}
+  </p>
+
+  <button>Salvar</button>
+  <a class="btn btn-sec" href="{% url 'amigos:perfil' username=request.user.username %}">Cancelar</a>
+</form>
+{% endblock %}
